@@ -2,23 +2,33 @@
 
 এই প্যাকেজে আছে:
 - `index.html` — পাবলিক ওয়েবসাইট + Admin Login/Dashboard
+- `netlify/functions/public-config.mjs` — Netlify Environment Variable থেকে শুধু public Supabase URL ও publishable key দেয়
 - `supabase-schema.sql` — ডেটাবেজ টেবিল ও নিরাপত্তা নীতি
 - `privacy.html`, `disclaimer.html`, `contact.html` — প্রাথমিক নীতিমালা পেজ
 - `robots.txt` — সার্চ ইঞ্জিন নির্দেশনা
 
 ## গুরুত্বপূর্ণ কথা
-এটি একটি deployable starter project, কিন্তু আপনার Supabase project তৈরি, key বসানো, admin account অনুমোদন এবং domain/hosting publish করা ছাড়া লাইভ ডেটাবেজ/Admin কাজ করবে না। এগুলো আপনার নিজের অ্যাকাউন্টে করতে হবে। Supabase-এর `service_role` বা secret key কখনো `index.html`-এ দেবেন না। শুধু Project URL ও publishable/anon key ব্যবহার করবেন।
+এটি একটি deployable starter project, কিন্তু আপনার Supabase project তৈরি, key বসানো, admin account অনুমোদন এবং domain/hosting publish করা ছাড়া লাইভ ডেটাবেজ/Admin কাজ করবে না। এগুলো আপনার নিজের অ্যাকাউন্টে করতে হবে। Supabase-এর `service_role` বা secret key কখনো `index.html` বা Netlify-র `SUPABASE_PUBLISHABLE_KEY`-এ দেবেন না। শুধু Project URL ও publishable/anon key ব্যবহার করবেন।
 
 ## ধাপ ১ — Supabase ডেটাবেজ তৈরি
 1. https://supabase.com এ গিয়ে account খুলুন এবং New project চাপুন।
 2. Project name `edubd` দিন, শক্তিশালী database password দিন, region হিসেবে কাছের উপলভ্য region নিন।
 3. Project তৈরি হলে Project Dashboard > SQL Editor > New query খুলুন।
 4. এই প্যাকেজের `supabase-schema.sql` ফাইলের সম্পূর্ণ লেখা কপি করে SQL Editor-এ paste করে Run করুন।
-5. Project Settings > API (বা Connect/API keys) থেকে Project URL এবং publishable key/anon key কপি করুন।
-6. `index.html` ফাইল খুলে script অংশে এই দুই লাইনে আপনার নিজের তথ্য বসান:
-   `const SUPABASE_URL='PASTE_YOUR_SUPABASE_PROJECT_URL';`
-   `const SUPABASE_ANON_KEY='PASTE_YOUR_SUPABASE_ANON_KEY';`
-   URL/key অবশ্যই quote-এর ভেতরে বসাবেন। Secret/service_role key ব্যবহার করবেন না।
+5. Project Settings > API Keys (বা Connect) থেকে দুটি জিনিস কপি করুন:
+   - **Project URL** — যেমন `https://xxxxxxxx.supabase.co`
+   - **Publishable key** — `sb_publishable_...` দিয়ে শুরু হয় (পুরোনো project-এ Legacy API Keys ট্যাবের `anon` `public` key)
+   **Secret key (`sb_secret_...`) বা `service_role` key কখনো কপি/ব্যবহার করবেন না।**
+6. Netlify-তে Environment Variable বসান (কোডে কোনো key লিখতে হবে না):
+
+   | Variable নাম | কী বসাবেন | Secret? |
+   |---|---|---|
+   | `SUPABASE_URL` | Supabase Project URL | না |
+   | `SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_...`) বা legacy `anon` key | না (এটি public key) |
+
+   Scope-এ Functions রাখুন এবং Production ও Deploy Previews দুই context-এই একই মান দিন। সেভ করার পর সাইট আবার deploy করুন।
+7. ওয়েবসাইট `/api/public-config` থেকে শুধু এই দুটি public মান browser-এ নেয়। ভুল করে secret/service_role key বসালে সেটি পাঠানো হয় না, সাইটে নিরাপত্তা সতর্কতা দেখায়।
+8. Supabase Dashboard > Authentication > URL Configuration-এ **Site URL** হিসেবে আপনার Netlify ঠিকানা (যেমন `https://new-web-xcpn.netlify.app`) দিন।
 
 ## ধাপ ২ — Admin account বানানো ও অনুমতি দেওয়া
 1. Supabase Dashboard > Authentication > Users > Add user থেকে নিজের email ও শক্তিশালী password দিয়ে user তৈরি করুন।
@@ -67,7 +77,7 @@
 - কোনো ব্যক্তিগত তথ্য, জাতীয় পরিচয়পত্র, ফোন নম্বর ইত্যাদি অপ্রয়োজনে সংগ্রহ করবেন না।
 
 ## সাধারণ সমস্যা
-- “ডেমো মোড” দেখালে `index.html`-এ Supabase URL ও publishable/anon key বসেনি অথবা ভুল।
+- “ডেমো মোড” দেখালে Netlify-তে `SUPABASE_URL` ও `SUPABASE_PUBLISHABLE_KEY` সেট হয়নি, নাম ভুল, অথবা সেট করার পর আবার deploy করা হয়নি।
 - Login হলেও Admin অনুমতি না পেলে `admin_users` table-এ আপনার Auth user UUID যোগ হয়নি।
 - Data না দেখালে SQL schema চালানো হয়েছে কিনা, RLS policies আছে কিনা এবং browser console-এর error দেখুন।
 - URL অবশ্যই `https://` দিয়ে শুরু হবে।

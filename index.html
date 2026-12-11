@@ -34,14 +34,17 @@
 <footer><div class="container footer-grid"><div><a class="brand" href="#" style="color:white">EduBD</a><p>শেখার মাধ্যমে স্বপ্ন পূরণের পথে।</p></div><div><b>গুরুত্বপূর্ণ তথ্য</b><p>চাকরির তথ্যের সত্যতা যাচাই করে আবেদন করুন।</p><p>© <span id="year"></span> EduBD</p></div></div></footer>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const SUPABASE_URL='PASTE_YOUR_SUPABASE_PROJECT_URL';
-const SUPABASE_ANON_KEY='PASTE_YOUR_SUPABASE_ANON_KEY';
-const configured=SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('PASTE_') && !SUPABASE_ANON_KEY.includes('PASTE_');
+// Supabase Project URL ও publishable key আর এখানে লিখতে হয় না।
+// এগুলো Netlify Environment Variables (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) থেকে
+// /api/public-config দিয়ে আসে। Secret/service_role key কখনো browser-এ পাঠানো হয় না।
+let SUPABASE_URL='',SUPABASE_PUBLISHABLE_KEY='',configReason='missing';
+try{const r=await fetch('/api/public-config',{cache:'no-store'});if(r.ok){const c=await r.json();if(c.configured){SUPABASE_URL=c.url;SUPABASE_PUBLISHABLE_KEY=c.publishableKey;}else configReason=c.reason||'missing';}}catch{configReason='unreachable';}
+const configured=SUPABASE_URL.startsWith('https://') && !!SUPABASE_PUBLISHABLE_KEY;
 let db=null,questions=[],qIndex=0,score=0,answered=false;
-if(configured){db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);await loadPublicData();const {data:{session}}=await db.auth.getSession();if(session)await showDashboard(session.user);}
+if(configured){db=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);await loadPublicData();const {data:{session}}=await db.auth.getSession();if(session)await showDashboard(session.user);}
 else{
  document.getElementById('configNotice').classList.remove('hidden');
- document.getElementById('configNotice').textContent='ডেমো মোড: Supabase সংযোগ করা হয়নি। ওয়েবসাইটের ডেটা ও Admin Panel চালু করতে README-BN.md-এর সেটআপ অনুসরণ করুন।';
+ document.getElementById('configNotice').textContent=configReason==='secret_key_rejected'?'নিরাপত্তা সতর্কতা: SUPABASE_PUBLISHABLE_KEY-তে secret/service_role key বসানো হয়েছে, তাই সংযোগ বন্ধ রাখা হয়েছে। Netlify-তে শুধু publishable/anon key দিন।':'ডেমো মোড: Supabase সংযোগ করা হয়নি। Netlify-তে SUPABASE_URL ও SUPABASE_PUBLISHABLE_KEY সেট করে আবার deploy করুন (README-BN.md দেখুন)।';
  renderJobs([{title:'সরকারি চাকরির প্রস্তুতি',organization:'EduBD',category:'প্রস্তুতি',description:'বাংলা, ইংরেজি, গণিত ও সাধারণ জ্ঞান অনুশীলন করুন।',deadline:null,url:null},{title:'সিভি ও ইন্টারভিউ প্রস্তুতি',organization:'EduBD',category:'ক্যারিয়ার',description:'সিভি তৈরি এবং ইন্টারভিউয়ের সাধারণ প্রশ্ন অনুশীলন।',deadline:null,url:null}]);
  renderNotes([{title:'বাংলা ব্যাকরণ',subject:'বাংলা',description:'পদ, কারক, সমাস ও সন্ধির ধারণা দিয়ে শুরু করুন।',url:null},{title:'সাধারণ গণিত',subject:'গণিত',description:'শতকরা, অনুপাত, লাভ-ক্ষতি ও গড় অনুশীলন করুন।',url:null}]);
  questions=[{question:'বাংলাদেশের জাতীয় ফুল কোনটি?',option_a:'গোলাপ',option_b:'শাপলা',option_c:'জবা',option_d:'বেলি',correct_option:1},{question:'বাংলাদেশের স্বাধীনতা দিবস কবে?',option_a:'২১ ফেব্রুয়ারি',option_b:'১৬ ডিসেম্বর',option_c:'২৬ মার্চ',option_d:'১৪ এপ্রিল',correct_option:2},{question:'2 + 5 × 2 = কত?',option_a:'১৪',option_b:'১২',option_c:'৯',option_d:'৭',correct_option:0},{question:"'Honest' শব্দের বাংলা অর্থ কী?",option_a:'সৎ',option_b:'সাহসী',option_c:'দয়ালু',option_d:'বুদ্ধিমান',correct_option:0}];renderQuestion();
